@@ -11,7 +11,16 @@ import {
   userTotals,
   weeklyCounts,
 } from '../db/queries.js';
-import { codeBlock, displayName, escapeHtml, padEnd, padStart, sparkline } from '../format.js';
+import {
+  codeBlock,
+  displayName,
+  escapeHtml,
+  heading,
+  padEnd,
+  richDoc,
+  richTable,
+  sparkline,
+} from '../format.js';
 import { dayKey, humanSince, nowSeconds } from '../time.js';
 import { t, type Dict } from '../i18n/index.js';
 import { mentionArg, parseRange, periodArg, rangeDays, resolveTarget } from './range.js';
@@ -30,13 +39,21 @@ function factTable(rows: Array<[string, string]>): string[] {
 /**
  * Reply as an ephemeral message only the caller can see. Anonymous admins post
  * as the group itself, so there is no one to address and the reply goes public.
+ *
+ * A /me typed as a normal message is then deleted, so the group sees nothing
+ * at all. One sent from the command menu is already ephemeral and needs no cleanup.
  */
-function whisper(ctx: CommandContext<Context>, text: string, html = false) {
+async function whisper(ctx: CommandContext<Context>, text: string, html = false) {
   const receiver = ctx.msg.sender_chat ? undefined : ctx.from?.id;
-  return ctx.reply(text, {
+  await ctx.reply(text, {
     ...(html ? { parse_mode: 'HTML' as const } : {}),
     ...(receiver ? { receiver_user_id: receiver } : {}),
   });
+
+  if (receiver && ctx.msg.ephemeral_message_id === undefined) {
+    // Needs the "delete messages" admin right; without it the command just stays.
+    await ctx.deleteMessage().catch(() => {});
+  }
 }
 
 export function registerProfileCommands(bot: Bot<Context>): void {
@@ -169,18 +186,18 @@ export function registerProfileCommands(bot: Bot<Context>): void {
       return;
     }
 
-    const lines: string[] = [];
-    for (let h = 0; h < 24; h++) {
-      const count = hours[h] ?? 0;
-      const width = Math.round((count / max) * 24);
-      lines.push(
-        `${String(h).padStart(2, '0')} ${padEnd('█'.repeat(width), 24)} ${padStart(String(count), 5)}`,
-      );
-    }
+    const rows = hours.map((count, h) => [
+      String(h).padStart(2, '0'),
+      '█'.repeat(Math.round((count / max) * 16)),
+      String(count),
+    ]);
 
     const who = target ? escapeHtml(displayName(target.person)) : d.common.theGroup;
-    await ctx.reply([d.profile.whenTitle(who, range.label), '', codeBlock(lines)].join('\n'), {
-      parse_mode: 'HTML',
+    await ctx.replyWithRichMessage({
+      html: richDoc([
+        heading(d.profile.whenTitle(who, range.label)),
+        richTable({ rows, align: ['right', 'left', 'right'] }),
+      ]),
     });
   });
 }

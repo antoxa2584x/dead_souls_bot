@@ -9,7 +9,7 @@ import {
   syncUnlocks,
   type AchievementProgress,
 } from '../achievements/index.js';
-import { escapeHtml } from '../format.js';
+import { escapeHtml, heading, list, richDoc } from '../format.js';
 import { t, type Dict } from '../i18n/index.js';
 import { chatAnnounceAch } from '../settings.js';
 
@@ -37,20 +37,20 @@ function toast(
   d: Dict,
 ): string {
   const platinum = fresh.some((p) => p.def.tier === 'platinum');
-  const lines = [platinum ? d.ach.ui.platinumTitle : d.ach.ui.toastTitle, ''];
-
-  for (const p of fresh) {
+  const items = fresh.map((p) => {
     const entry = d.ach.list[p.def.id] ?? { name: p.def.id, desc: '' };
-    lines.push(
-      `${TIER_ICON[p.def.tier]} <b>${escapeHtml(entry.name)}</b> · ${TIER_SCORE[p.def.tier]}`,
-      `<i>${escapeHtml(entry.desc)}</i>`,
+    return (
+      `${TIER_ICON[p.def.tier]} <b>${escapeHtml(entry.name)}</b> · ${TIER_SCORE[p.def.tier]}<br>` +
+      `<i>${escapeHtml(entry.desc)}</i>`
     );
-  }
+  });
 
-  lines.push('', `${name} — ${d.ach.ui.toastScore(score, TOTAL_SCORE)}`);
-  if (level > previousLevel) lines.push(d.ach.ui.levelUp(level));
-
-  return lines.join('\n');
+  return richDoc([
+    heading(platinum ? d.ach.ui.platinumTitle : d.ach.ui.toastTitle),
+    list(items),
+    `${name} — ${d.ach.ui.toastScore(score, TOTAL_SCORE)}`,
+    level > previousLevel ? heading(d.ach.ui.levelUp(level), 4) : '',
+  ]);
 }
 
 /**
@@ -68,6 +68,8 @@ export function registerUnlockAnnouncer(bot: Bot<Context>): void {
         from !== undefined &&
         !from.is_bot &&
         msg.sender_chat === undefined &&
+        // A private /me must not trigger a public toast replying to it.
+        msg.ephemeral_message_id === undefined &&
         (msg.chat.type === 'group' || msg.chat.type === 'supergroup') &&
         isChatAllowed(chatId) &&
         chatAnnounceAch(chatId) &&
@@ -84,9 +86,9 @@ export function registerUnlockAnnouncer(bot: Bot<Context>): void {
             from.username ? `@${from.username}` : from.first_name,
           )}</b>`;
 
-          await ctx.reply(
-            toast(name, fresh, card.score, previousLevel, card.level, t(chatId)),
-            { parse_mode: 'HTML', reply_parameters: { message_id: msg.message_id } },
+          await ctx.replyWithRichMessage(
+            { html: toast(name, fresh, card.score, previousLevel, card.level, t(chatId)) },
+            { reply_parameters: { message_id: msg.message_id } },
           );
         }
       }

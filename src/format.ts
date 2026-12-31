@@ -57,7 +57,7 @@ export function bar(value: number, max: number, width = 12): string {
   return '█'.repeat(filled) + '░'.repeat(width - filled);
 }
 
-/** Wrap pre-aligned text in a Telegram <pre> block. */
+/** Wrap pre-aligned text in a Telegram <pre> block. Still used where rich messages can't go. */
 export function codeBlock(lines: string[]): string {
   return `<pre>${escapeHtml(lines.join('\n'))}</pre>`;
 }
@@ -94,14 +94,34 @@ export function richTable({ head, rows, align = [], caption }: TableSpec): strin
 }
 
 /**
+ * Rich-message heading; `html` is already-formatted inline markup. Titles in
+ * the dictionaries carry <b> for plain-HTML use, which a heading makes redundant.
+ */
+export function heading(html: string, level = 3): string {
+  return `<h${level}>${html.replace(/<\/?b>/g, '')}</h${level}>`;
+}
+
+/** Bulleted list of already-formatted inline items. */
+export function list(items: string[]): string {
+  return `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+}
+
+/** Collapsed block; `body` is rich content (tables, lists, paragraphs). */
+export function details(summary: string, body: string): string {
+  return `<details><summary>${summary}</summary>${body}</details>`;
+}
+
+/**
  * Assemble a rich-message HTML body. Rich HTML is block-based, so loose
- * inline lines are wrapped in paragraphs while tables pass through untouched.
+ * inline lines are wrapped in paragraphs while blocks pass through untouched.
  * Empty strings are dropped — spacing comes from the blocks themselves.
  */
 export function richDoc(parts: string[]): string {
   return parts
     .filter(Boolean)
-    .map((part) => (/^<(table|pre|p|h\d|hr)\b/.test(part) ? part : `<p>${part}</p>`))
+    .map((part) =>
+      /^<(table|pre|p|h\d|hr|ul|ol|details|blockquote)\b/.test(part) ? part : `<p>${part}</p>`,
+    )
     .join('');
 }
 

@@ -1,6 +1,7 @@
 import type { Bot, Context } from 'grammy';
 import { config } from '../config.js';
 import { forgetUser, rosterCoverage, trackingSince } from '../db/queries.js';
+import { heading, richDoc, richTable } from '../format.js';
 import { humanSince } from '../time.js';
 import { LOCALES, dictFor, isSupportedLang, t } from '../i18n/index.js';
 import { chatLang, updateLang } from '../settings.js';
@@ -8,7 +9,16 @@ import { requireGroup } from './guards.js';
 
 export function registerMiscCommands(bot: Bot<Context>): void {
   bot.command(['help', 'start'], async (ctx) => {
-    await ctx.reply(t(ctx.chat.id).misc.help, { parse_mode: 'HTML' });
+    const d = t(ctx.chat.id);
+    await ctx.replyWithRichMessage({
+      html: richDoc([
+        heading(d.misc.helpTitle),
+        d.misc.helpIntro,
+        richTable({ head: d.misc.helpHead, rows: d.misc.helpRows }),
+        d.misc.helpPeriod,
+        `<i>${d.misc.helpPrivacy}</i>`,
+      ]),
+    });
   });
 
   bot.command('status', async (ctx) => {
@@ -27,17 +37,25 @@ export function registerMiscCommands(bot: Bot<Context>): void {
 
     const me = await ctx.api.getMe();
 
-    await ctx.reply(
-      [
-        d.misc.statusChatId(chatId),
-        d.misc.statusSince(humanSince(trackingSince(chatId), d.ago)),
-        d.misc.statusMembers(roster.tracked, roster.confirmed, total),
-        d.misc.statusTimezone(config.timezone),
-        d.misc.statusLang(d.name),
-        me.can_read_all_group_messages ? d.misc.statusPrivacyOff : d.misc.statusPrivacyOn,
-      ].join('\n'),
-      { parse_mode: 'HTML' },
-    );
+    const labels = d.misc.statusLabels;
+    const privacyOff = me.can_read_all_group_messages;
+
+    await ctx.replyWithRichMessage({
+      html: richDoc([
+        heading(d.misc.statusTitle),
+        richTable({
+          rows: [
+            [labels.chatId, String(chatId)],
+            [labels.since, humanSince(trackingSince(chatId), d.ago)],
+            [labels.members, d.misc.statusMembers(roster.tracked, roster.confirmed, total)],
+            [labels.timezone, config.timezone],
+            [labels.lang, d.name],
+            [labels.privacy, privacyOff ? d.misc.statusPrivacyOff : d.misc.statusPrivacyOn],
+          ],
+        }),
+        privacyOff ? '' : `<i>${d.misc.statusPrivacyHint}</i>`,
+      ]),
+    });
   });
 
   // Text shortcut for the language setting; /settings has the full menu.

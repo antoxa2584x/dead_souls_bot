@@ -58,8 +58,7 @@ export const uk = {
       `<b>${msgs}</b> ${msg(msgs)} від <b>${people}</b> ${person(people)}`,
     avgChars: (n: number) => ` · у середньому ${n} симв.`,
     daily: (n: number) => `За днями (останні ${n} ${day(n)})`,
-    andMore: (n: number, period: string) =>
-      `<i>…та ще ${n} — /top ${period}</i>`,
+    andMore: (n: number) => `…та ще ${n}`,
     tracking: (tracked: number, confirmed: number, since: string) =>
       `<i>Відстежую ${tracked} ${member(tracked)} (${confirmed} підтверджено) з ${since}.</i>`,
     empty: (range: string, since: string) =>
@@ -120,32 +119,38 @@ export const uk = {
   },
 
   misc: {
-    help: `<b>Dead Souls</b> — статистика активності цієї групи.
-
-<b>/stats</b> [період] — огляд групи та найактивніші
-<b>/top</b> [період] — повний рейтинг
-<b>/me</b> [@user] [період] — детальний профіль (дайте відповідь, щоб обрати іншого)
-<b>/last</b> [@user] — коли людина писала востаннє
-<b>/when</b> [@user] [період] — активність за годинами
-<b>/dead</b> [днів] — учасники, які замовкли
-<b>/ach</b> [@user] — трофеї та очки
-<b>/hall</b> — зала слави
-<b>/settings</b> — меню налаштувань (мова, поріг мовчання)
-<b>/status</b> — що бот наразі бачить
-
-<i>період</i> = <code>week</code> (типово), <code>month</code>, <code>year</code>, <code>all</code> або кількість днів.
-
-Я зберігаю лише метадані повідомлень — ніколи не текст.`,
-    statusChatId: (id: number) => `Ідентифікатор чату: <code>${id}</code>`,
-    statusSince: (when: string) => `Спостерігаю з: ${when}`,
+    helpTitle: '💀 <b>Dead Souls</b>',
+    helpIntro: 'Статистика активності цієї групи.',
+    helpHead: ['команда', 'що робить'],
+    helpRows: [
+      ['/stats [період]', 'огляд групи та найактивніші'],
+      ['/top [період]', 'повний рейтинг'],
+      ['/me [@user] [період]', 'детальний профіль, видимий лише вам (дайте відповідь, щоб обрати іншого)'],
+      ['/last [@user]', 'коли людина писала востаннє'],
+      ['/when [@user] [період]', 'активність за годинами'],
+      ['/dead [днів]', 'учасники, які замовкли'],
+      ['/ach [@user]', 'трофеї та очки'],
+      ['/hall', 'зала слави'],
+      ['/settings', 'меню налаштувань (мова, поріг мовчання)'],
+      ['/status', 'що бот наразі бачить'],
+    ],
+    helpPeriod:
+      '<i>період</i> = <code>week</code> (типово), <code>month</code>, <code>year</code>, <code>all</code> або кількість днів.',
+    helpPrivacy: 'Я зберігаю лише метадані повідомлень — ніколи не текст.',
+    statusTitle: '📡 <b>Стан</b>',
+    statusLabels: {
+      chatId: 'Ідентифікатор чату',
+      since: 'Спостерігаю з',
+      members: 'Відомо учасників',
+      timezone: 'Часовий пояс',
+      lang: 'Мова',
+      privacy: 'Режим приватності',
+    },
     statusMembers: (tracked: number, confirmed: number, total: number | string) =>
-      `Відомо учасників: ${tracked} (${confirmed} підтверджено) з ${total}`,
-    statusTimezone: (tz: string) => `Часовий пояс: <code>${tz}</code>`,
-    statusLang: (name: string) => `Мова: ${name}`,
-    statusPrivacyOff: 'Режим приватності: ✅ вимкнено (бачу всі повідомлення)',
-    statusPrivacyOn:
-      'Режим приватності: ⚠️ УВІМКНЕНО — я бачу лише команди. ' +
-      'Вимкніть його в @BotFather, потім видаліть і додайте мене знову.',
+      `${tracked} (${confirmed} підтверджено) з ${total}`,
+    statusPrivacyOff: '✅ вимкнено (бачу всі повідомлення)',
+    statusPrivacyOn: '⚠️ УВІМКНЕНО — я бачу лише команди',
+    statusPrivacyHint: 'Вимкніть його в @BotFather, потім видаліть і додайте мене знову.',
     forgetSelf: 'Видалив усе, що я зберігав про вас у цьому чаті.',
     forgetOther: (id: number) => `Видалив усе, що зберігалося про користувача ${id} у цьому чаті.`,
     forgetDenied: 'Лише налаштований адміністратор може видалити дані іншого учасника.',
@@ -179,15 +184,14 @@ export const uk = {
   ach: {
     ui: {
       header: (name: string, level: number) => `🎮 <b>${name}</b> · РІВЕНЬ ${level}`,
-      gamerscore: (score: number, total: number) => `🏆 Очки       ${score} / ${total}`,
-      levelBar: (into: number, need: number) => `📈 До рівня   ${into} / ${need}`,
-      maxLevel: '📈 До рівня   МАКСИМУМ',
-      completion: (got: number, total: number, pct: number) =>
-        `📊 Відкрито   ${got} / ${total} (${pct}%)`,
+      scoreLabel: '🏆 Очки',
+      levelLabel: '📈 До рівня',
+      maxLevel: 'МАКСИМУМ',
+      unlockedLabel: '📊 Відкрито',
       tally: (b: number, s: number, g: number, p: number) =>
         `🥉 ${b}   🥈 ${s}   🥇 ${g}   🏆 ${p}`,
-      unlockedSection: '── ВІДКРИТО ──',
-      nextSection: '── НАЙБЛИЖЧІ ──',
+      unlockedSection: 'Відкрито',
+      nextSection: 'Найближчі',
       secretName: '??? ??? ???',
       secretDesc: 'Таємний трофей',
       andMore: (n: number) => `…та ще ${n}`,

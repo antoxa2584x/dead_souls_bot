@@ -58,18 +58,18 @@ const rule = () => console.log('─'.repeat(46));
 console.log(`\n### /achievements  (${lang})`);
 rule();
 console.log(strip(d.ach.ui.header('@alice', card.level)));
-console.log(d.ach.ui.gamerscore(card.score, TOTAL_SCORE));
-console.log(
-  card.atMaxLevel
-    ? d.ach.ui.maxLevel
-    : d.ach.ui.levelBar(card.scoreIntoLevel, card.scoreForNextLevel),
+// The bot renders these three rows as a rich table; here they are just padded.
+const panelRow = (label: string, value: string) => console.log(`${label.padEnd(14)}${value}`);
+panelRow(d.ach.ui.scoreLabel, `${card.score} / ${TOTAL_SCORE}`);
+panelRow(
+  d.ach.ui.levelLabel,
+  card.atMaxLevel ? d.ach.ui.maxLevel : `${card.scoreIntoLevel} / ${card.scoreForNextLevel}`,
 );
-console.log(
-  d.ach.ui.completion(
-    card.unlocked.length,
-    card.progress.length,
-    Math.round((card.unlocked.length / card.progress.length) * 100),
-  ),
+panelRow(
+  d.ach.ui.unlockedLabel,
+  `${card.unlocked.length} / ${card.progress.length} (${Math.round(
+    (card.unlocked.length / card.progress.length) * 100,
+  )}%)`,
 );
 console.log(
   d.ach.ui.tally(card.counts.bronze, card.counts.silver, card.counts.gold, card.counts.platinum),

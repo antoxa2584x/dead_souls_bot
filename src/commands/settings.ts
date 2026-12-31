@@ -1,5 +1,6 @@
 import { InlineKeyboard, type Bot, type Context } from 'grammy';
 import { config } from '../config.js';
+import { heading, richDoc } from '../format.js';
 import { LOCALES, dictFor, t, type Dict } from '../i18n/index.js';
 import {
   chatAnnounceAch,
@@ -27,12 +28,12 @@ async function isAdmin(ctx: Context, chatId: number, userId: number): Promise<bo
   }
 }
 
-function rootMenu(chatId: number, d: Dict): { text: string; keyboard: InlineKeyboard } {
+function rootMenu(chatId: number, d: Dict): { html: string; keyboard: InlineKeyboard } {
   const lang = dictFor(chatLang(chatId));
   const days = chatDeadAfterDays(chatId);
 
   return {
-    text: `${d.settings.title}\n\n<i>${d.settings.subtitle}</i>`,
+    html: richDoc([heading(d.settings.title), `<i>${d.settings.subtitle}</i>`]),
     keyboard: new InlineKeyboard()
       .text(d.settings.langButton(lang.name), 'cfg:lang')
       .row()
@@ -44,7 +45,7 @@ function rootMenu(chatId: number, d: Dict): { text: string; keyboard: InlineKeyb
   };
 }
 
-function langMenu(chatId: number, d: Dict): { text: string; keyboard: InlineKeyboard } {
+function langMenu(chatId: number, d: Dict): { html: string; keyboard: InlineKeyboard } {
   const current = chatLang(chatId);
   const keyboard = new InlineKeyboard();
 
@@ -54,10 +55,10 @@ function langMenu(chatId: number, d: Dict): { text: string; keyboard: InlineKeyb
   }
   keyboard.text(d.settings.back, 'cfg:root');
 
-  return { text: d.settings.langTitle, keyboard };
+  return { html: richDoc([heading(d.settings.langTitle)]), keyboard };
 }
 
-function daysMenu(chatId: number, d: Dict): { text: string; keyboard: InlineKeyboard } {
+function daysMenu(chatId: number, d: Dict): { html: string; keyboard: InlineKeyboard } {
   const current = chatDeadAfterDays(chatId);
   const keyboard = new InlineKeyboard();
 
@@ -69,7 +70,7 @@ function daysMenu(chatId: number, d: Dict): { text: string; keyboard: InlineKeyb
   keyboard.row().text(d.settings.back, 'cfg:root');
 
   return {
-    text: `${d.settings.daysTitle}\n\n<i>${d.settings.daysHint}</i>`,
+    html: richDoc([heading(d.settings.daysTitle), `<i>${d.settings.daysHint}</i>`]),
     keyboard,
   };
 }
@@ -86,8 +87,8 @@ export function registerSettingsCommand(bot: Bot<Context>): void {
       return;
     }
 
-    const { text, keyboard } = rootMenu(chatId, d);
-    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: keyboard });
+    const { html, keyboard } = rootMenu(chatId, d);
+    await ctx.replyWithRichMessage({ html }, { reply_markup: keyboard });
   });
 
   bot.callbackQuery(/^cfg:/, async (ctx) => {
@@ -108,7 +109,7 @@ export function registerSettingsCommand(bot: Bot<Context>): void {
     let toast: string | undefined;
 
     if (action === 'close') {
-      await ctx.editMessageText(d.settings.closed, { parse_mode: 'HTML' });
+      await ctx.editMessageText({ html: richDoc([d.settings.closed]) });
       await ctx.answerCallbackQuery();
       return;
     }
@@ -137,10 +138,7 @@ export function registerSettingsCommand(bot: Bot<Context>): void {
           : rootMenu(chatId, d);
 
     try {
-      await ctx.editMessageText(view.text, {
-        parse_mode: 'HTML',
-        reply_markup: view.keyboard,
-      });
+      await ctx.editMessageText({ html: view.html }, { reply_markup: view.keyboard });
     } catch {
       // Telegram rejects an edit that would not change anything; harmless.
     }

@@ -9,7 +9,16 @@ import {
   type AchievementProgress,
   type Scorecard,
 } from '../achievements/index.js';
-import { bar, codeBlock, displayName, escapeHtml, richDoc, richTable } from '../format.js';
+import {
+  bar,
+  details,
+  displayName,
+  escapeHtml,
+  heading,
+  list,
+  richDoc,
+  richTable,
+} from '../format.js';
 import { t, type Dict } from '../i18n/index.js';
 import { resolveTarget } from './range.js';
 import { requireGroup } from './guards.js';
@@ -26,6 +35,9 @@ function label(p: AchievementProgress, d: Dict): { name: string; desc: string } 
   return entry ?? { name: p.def.id, desc: '' };
 }
 
+/** Unlocks shown before the rest folds away into a collapsed block. */
+const UNLOCKED_SHOWN = 12;
+
 function unlockedLine(p: AchievementProgress, d: Dict): string {
   const { name } = label(p, d);
   return `${TIER_ICON[p.def.tier]} <b>${escapeHtml(name)}</b> · ${TIER_SCORE[p.def.tier]}`;
@@ -35,27 +47,33 @@ function progressLine(p: AchievementProgress, d: Dict): string {
   const { name, desc } = label(p, d);
   const pct = Math.round(p.ratio * 100);
   return (
-    `${TIER_ICON[p.def.tier]} <b>${escapeHtml(name)}</b> · ${TIER_SCORE[p.def.tier]}\n` +
-    `<i>${escapeHtml(desc)}</i>\n` +
+    `${TIER_ICON[p.def.tier]} <b>${escapeHtml(name)}</b> · ${TIER_SCORE[p.def.tier]}<br>` +
+    `<i>${escapeHtml(desc)}</i><br>` +
     `<code>${bar(p.value, p.target, 10)}</code> ${p.value}/${p.target} · ${pct}%`
   );
 }
 
-function panel(name: string, card: Scorecard, d: Dict): string {
+function panel(name: string, card: Scorecard, d: Dict): string[] {
   const total = card.progress.length;
   const pct = Math.round((card.unlocked.length / total) * 100);
 
   return [
-    d.ach.ui.header(name, card.level),
-    codeBlock([
-      d.ach.ui.gamerscore(card.score, TOTAL_SCORE),
-      card.atMaxLevel
-        ? d.ach.ui.maxLevel
-        : d.ach.ui.levelBar(card.scoreIntoLevel, card.scoreForNextLevel),
-      d.ach.ui.completion(card.unlocked.length, total, pct),
-    ]),
+    heading(d.ach.ui.header(name, card.level)),
+    richTable({
+      align: ['left', 'right'],
+      rows: [
+        [d.ach.ui.scoreLabel, `${card.score} / ${TOTAL_SCORE}`],
+        [
+          d.ach.ui.levelLabel,
+          card.atMaxLevel
+            ? d.ach.ui.maxLevel
+            : `${bar(card.scoreIntoLevel, card.scoreForNextLevel, 8)} ${card.scoreIntoLevel} / ${card.scoreForNextLevel}`,
+        ],
+        [d.ach.ui.unlockedLabel, `${card.unlocked.length} / ${total} (${pct}%)`],
+      ],
+    }),
     d.ach.ui.tally(card.counts.bronze, card.counts.silver, card.counts.gold, card.counts.platinum),
-  ].join('\n');
+  ];
 }
 
 export function registerAchievementCommands(bot: Bot<Context>): void {
@@ -76,23 +94,22 @@ export function registerAchievementCommands(bot: Bot<Context>): void {
     syncUnlocks(chatId, target.person.user_id, card);
 
     const name = escapeHtml(displayName(target.person));
-    const body = [panel(name, card, d)];
+    const body = panel(name, card, d);
 
     if (card.unlocked.length === 0 && card.score === 0) {
-      body.push('', d.ach.ui.nothingYet);
-      await ctx.reply(body.join('\n'), { parse_mode: 'HTML' });
+      body.push(d.ach.ui.nothingYet);
+      await ctx.replyWithRichMessage({ html: richDoc(body) });
       return;
     }
 
     if (card.unlocked.length > 0) {
-      const shown = card.unlocked
+      const sorted = card.unlocked
         .slice()
         .sort((a, b) => TIER_SCORE[b.def.tier] - TIER_SCORE[a.def.tier])
-        .slice(0, 12);
-      body.push('', d.ach.ui.unlockedSection, ...shown.map((p) => unlockedLine(p, d)));
-      if (card.unlocked.length > shown.length) {
-        body.push(`<i>${d.ach.ui.andMore(card.unlocked.length - shown.length)}</i>`);
-      }
+        .map((p) => unlockedLine(p, d));
+      const rest = sorted.slice(UNLOCKED_SHOWN);
+      body.push(heading(d.ach.ui.unlockedSection, 4), list(sorted.slice(0, UNLOCKED_SHOWN)));
+      if (rest.length > 0) body.push(details(d.ach.ui.andMore(rest.length), list(rest)));
     }
 
     const next = card.locked
@@ -100,10 +117,10 @@ export function registerAchievementCommands(bot: Bot<Context>): void {
       .sort((a, b) => b.ratio - a.ratio)
       .slice(0, 3);
     if (next.length > 0) {
-      body.push('', d.ach.ui.nextSection, ...next.map((p) => progressLine(p, d)));
+      body.push(heading(d.ach.ui.nextSection, 4), list(next.map((p) => progressLine(p, d))));
     }
 
-    await ctx.reply(body.join('\n'), { parse_mode: 'HTML' });
+    await ctx.replyWithRichMessage({ html: richDoc(body) });
   });
 
   bot.command(['hall', 'halloffame'], async (ctx) => {
@@ -142,6 +159,6 @@ export function registerAchievementCommands(bot: Bot<Context>): void {
       ]),
     });
 
-    await ctx.replyWithRichMessage({ html: richDoc([d.ach.ui.hallTitle, table]) });
+    await ctx.replyWithRichMessage({ html: richDoc([heading(d.ach.ui.hallTitle), table]) });
   });
 }

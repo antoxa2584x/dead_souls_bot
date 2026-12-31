@@ -1,6 +1,6 @@
 import type { Bot, Context } from 'grammy';
 import { deadSouls, rosterCoverage, trackingSince, type DeadRow } from '../db/queries.js';
-import { displayName, richDoc, richTable } from '../format.js';
+import { displayName, heading, richDoc, richTable } from '../format.js';
 import { dayKeyDaysAgo, humanSince, nowSeconds } from '../time.js';
 import { t, type Dict } from '../i18n/index.js';
 import { chatDeadAfterDays } from '../settings.js';
@@ -50,7 +50,7 @@ export function registerDeadCommand(bot: Bot<Context>): void {
     const never = rows.filter((r) => r.recent_reactions === 0 && r.total_msgs === 0);
 
     const body = [
-      d.dead.title(days),
+      heading(d.dead.title(days)),
       section(d.dead.neverPosted, never, d),
       section(d.dead.silent, silent, d),
       section(d.dead.lurking, lurkers, d),

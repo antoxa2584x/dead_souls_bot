@@ -7,18 +7,29 @@ import {
   trackingSince,
   type LeaderRow,
 } from '../db/queries.js';
-import { displayName, richDoc, richTable, sparkline } from '../format.js';
+import { details, displayName, heading, richDoc, richTable, sparkline } from '../format.js';
 import { humanSince } from '../time.js';
 import { t, type Dict } from '../i18n/index.js';
 import { parseRange, rangeDays } from './range.js';
 import { requireGroup } from './guards.js';
 
-function leaderboardTable(rows: LeaderRow[], days: number | null, limit: number, d: Dict): string {
+/** /stats shows this many, then folds the rest (up to the cap) into a collapsed block. */
+const STATS_SHOWN = 10;
+/** Rich messages allow 500 blocks and every table row is one. */
+const STATS_FOLDED_MAX = 100;
+
+function leaderboardTable(
+  rows: LeaderRow[],
+  days: number | null,
+  d: Dict,
+  from = 0,
+  to = rows.length,
+): string {
   return richTable({
     head: [d.table.num, d.table.who, d.table.msgs, days ? d.table.perDay : d.table.days],
     align: ['right', 'left', 'right', 'right'],
-    rows: rows.slice(0, limit).map((row, i) => [
-      String(i + 1),
+    rows: rows.slice(from, to).map((row, i) => [
+      String(from + i + 1),
       displayName(row),
       String(row.msgs),
       days ? (row.msgs / days).toFixed(1) : String(row.active_days),
@@ -46,14 +57,22 @@ export function registerStatsCommands(bot: Bot<Context>): void {
     const roster = rosterCoverage(chatId);
 
     const body = [
-      d.stats.title(range.label),
+      heading(d.stats.title(range.label)),
       d.stats.summary(totals.msgs, totals.posters) +
         (avgLen ? d.stats.avgChars(avgLen) : '') +
         `<br>${d.stats.daily(series.length)}: <code>${sparkline(series)}</code>`,
-      leaderboardTable(rows, range.days, 10, d),
+      leaderboardTable(rows, range.days, d, 0, STATS_SHOWN),
     ];
 
-    if (rows.length > 10) body.push(d.stats.andMore(rows.length - 10, ctx.match || 'week'));
+    if (rows.length > STATS_SHOWN) {
+      const to = Math.min(rows.length, STATS_SHOWN + STATS_FOLDED_MAX);
+      body.push(
+        details(
+          d.stats.andMore(rows.length - STATS_SHOWN),
+          leaderboardTable(rows, range.days, d, STATS_SHOWN, to),
+        ),
+      );
+    }
     body.push(
       d.stats.tracking(
         roster.tracked,
@@ -79,7 +98,7 @@ export function registerStatsCommands(bot: Bot<Context>): void {
     }
 
     await ctx.replyWithRichMessage({
-      html: richDoc([d.stats.topTitle(range.label), leaderboardTable(rows, range.days, 25, d)]),
+      html: richDoc([heading(d.stats.topTitle(range.label)), leaderboardTable(rows, range.days, d, 0, 25)]),
     });
   });
 }

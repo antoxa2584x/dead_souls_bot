@@ -52,7 +52,7 @@ export const en: Dict = {
       `<b>${msgs}</b> ${msg(msgs)} from <b>${people}</b> ${person(people)}`,
     avgChars: (n: number) => ` · avg ${n} chars`,
     daily: (n: number) => `Daily (last ${n}${day(n) === 'day' ? 'd' : 'd'})`,
-    andMore: (n: number, period: string) => `<i>…and ${n} more — /top ${period}</i>`,
+    andMore: (n: number) => `…and ${n} more`,
     tracking: (tracked: number, confirmed: number, since: string) =>
       `<i>Tracking ${tracked} ${member(tracked)} (${confirmed} confirmed) since ${since}.</i>`,
     empty: (range: string, since: string) =>
@@ -111,32 +111,38 @@ export const en: Dict = {
   },
 
   misc: {
-    help: `<b>Dead Souls</b> — activity statistics for this group.
-
-<b>/stats</b> [period] — group overview and top posters
-<b>/top</b> [period] — full leaderboard
-<b>/me</b> [@user] [period] — detailed profile (reply to someone to target them)
-<b>/last</b> [@user] — when someone last posted
-<b>/when</b> [@user] [period] — hour-of-day activity
-<b>/dead</b> [days] — members who have gone quiet
-<b>/ach</b> [@user] — trophies and gamerscore
-<b>/hall</b> — hall of fame
-<b>/settings</b> — settings menu (language, quiet threshold)
-<b>/status</b> — what the bot can currently see
-
-<i>period</i> = <code>week</code> (default), <code>month</code>, <code>year</code>, <code>all</code>, or a number of days.
-
-I record message metadata only — never message text.`,
-    statusChatId: (id: number) => `Chat id: <code>${id}</code>`,
-    statusSince: (when: string) => `Watching since: ${when}`,
+    helpTitle: '💀 <b>Dead Souls</b>',
+    helpIntro: 'Activity statistics for this group.',
+    helpHead: ['command', 'what it does'],
+    helpRows: [
+      ['/stats [period]', 'group overview and top posters'],
+      ['/top [period]', 'full leaderboard'],
+      ['/me [@user] [period]', 'detailed profile, visible only to you (reply to someone to target them)'],
+      ['/last [@user]', 'when someone last posted'],
+      ['/when [@user] [period]', 'hour-of-day activity'],
+      ['/dead [days]', 'members who have gone quiet'],
+      ['/ach [@user]', 'trophies and gamerscore'],
+      ['/hall', 'hall of fame'],
+      ['/settings', 'settings menu (language, quiet threshold)'],
+      ['/status', 'what the bot can currently see'],
+    ],
+    helpPeriod:
+      '<i>period</i> = <code>week</code> (default), <code>month</code>, <code>year</code>, <code>all</code>, or a number of days.',
+    helpPrivacy: 'I record message metadata only — never message text.',
+    statusTitle: '📡 <b>Status</b>',
+    statusLabels: {
+      chatId: 'Chat id',
+      since: 'Watching since',
+      members: 'Members known',
+      timezone: 'Timezone',
+      lang: 'Language',
+      privacy: 'Privacy mode',
+    },
     statusMembers: (tracked: number, confirmed: number, total: number | string) =>
-      `Members known: ${tracked} (${confirmed} confirmed) of ${total}`,
-    statusTimezone: (tz: string) => `Timezone: <code>${tz}</code>`,
-    statusLang: (name: string) => `Language: ${name}`,
-    statusPrivacyOff: 'Privacy mode: ✅ disabled (sees all messages)',
-    statusPrivacyOn:
-      'Privacy mode: ⚠️ ENABLED — I only see commands. ' +
-      'Disable it in @BotFather, then remove and re-add me.',
+      `${tracked} (${confirmed} confirmed) of ${total}`,
+    statusPrivacyOff: '✅ disabled (sees all messages)',
+    statusPrivacyOn: '⚠️ ENABLED — I only see commands',
+    statusPrivacyHint: 'Disable it in @BotFather, then remove and re-add me.',
     forgetSelf: 'Erased everything I had recorded about you in this chat.',
     forgetOther: (id: number) => `Erased everything recorded about user ${id} in this chat.`,
     forgetDenied: 'Only a configured admin can erase another member’s data.',
@@ -169,15 +175,14 @@ I record message metadata only — never message text.`,
   ach: {
     ui: {
       header: (name: string, level: number) => `🎮 <b>${name}</b> · LEVEL ${level}`,
-      gamerscore: (score: number, total: number) => `🏆 Score      ${score} / ${total}`,
-      levelBar: (into: number, need: number) => `📈 To level   ${into} / ${need}`,
-      maxLevel: '📈 To level   MAX',
-      completion: (got: number, total: number, pct: number) =>
-        `📊 Unlocked   ${got} / ${total} (${pct}%)`,
+      scoreLabel: '🏆 Score',
+      levelLabel: '📈 To level',
+      maxLevel: 'MAX',
+      unlockedLabel: '📊 Unlocked',
       tally: (b: number, s: number, g: number, p: number) =>
         `🥉 ${b}   🥈 ${s}   🥇 ${g}   🏆 ${p}`,
-      unlockedSection: '── UNLOCKED ──',
-      nextSection: '── CLOSEST ──',
+      unlockedSection: 'Unlocked',
+      nextSection: 'Closest',
       secretName: '??? ??? ???',
       secretDesc: 'Secret trophy',
       andMore: (n: number) => `…and ${n} more`,
