@@ -91,6 +91,8 @@ function record(msg: Message): void {
     return;
   }
   if (isServiceMessage(msg)) return;
+  // Seen only by the bot and one user, and all share message_id 0.
+  if (msg.ephemeral_message_id !== undefined) return;
 
   // Anonymous admins and channel-linked posts have no real author.
   const authorIsChat = msg.sender_chat !== undefined;

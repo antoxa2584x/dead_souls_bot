@@ -60,7 +60,8 @@ function commandList(d: Dict) {
   return [
     { command: 'stats', description: d.commands.stats },
     { command: 'top', description: d.commands.top },
-    { command: 'me', description: d.commands.me },
+    // The reply is private, so the command itself is sent privately too.
+    { command: 'me', description: d.commands.me, is_ephemeral: true },
     { command: 'last', description: d.commands.last },
     { command: 'when', description: d.commands.when },
     { command: 'dead', description: d.commands.dead },

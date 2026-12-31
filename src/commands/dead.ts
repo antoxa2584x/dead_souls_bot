@@ -1,23 +1,21 @@
 import type { Bot, Context } from 'grammy';
 import { deadSouls, rosterCoverage, trackingSince, type DeadRow } from '../db/queries.js';
-import { clip, codeBlock, displayName, padEnd, padStart } from '../format.js';
+import { displayName, richDoc, richTable } from '../format.js';
 import { dayKeyDaysAgo, humanSince, nowSeconds } from '../time.js';
 import { t, type Dict } from '../i18n/index.js';
 import { chatDeadAfterDays } from '../settings.js';
 import { requireGroup } from './guards.js';
 
-const NAME_WIDTH = 18;
-
-function section(title: string, rows: DeadRow[], d: Dict): string[] {
-  if (rows.length === 0) return [];
-  const lines = [`${title} (${rows.length})`];
-  for (const row of rows) {
-    const when = row.last_msg_ts ? humanSince(row.last_msg_ts, d.ago) : d.common.never;
-    lines.push(
-      `  ${padEnd(clip(displayName(row), NAME_WIDTH - 1), NAME_WIDTH)}${padStart(when, 14)}`,
-    );
-  }
-  return lines;
+function section(title: string, rows: DeadRow[], d: Dict): string {
+  if (rows.length === 0) return '';
+  return richTable({
+    caption: `${title} (${rows.length})`,
+    align: ['left', 'right'],
+    rows: rows.map((row) => [
+      displayName(row),
+      row.last_msg_ts ? humanSince(row.last_msg_ts, d.ago) : d.common.never,
+    ]),
+  });
 }
 
 export function registerDeadCommand(bot: Bot<Context>): void {
@@ -53,14 +51,9 @@ export function registerDeadCommand(bot: Bot<Context>): void {
 
     const body = [
       d.dead.title(days),
-      '',
-      codeBlock([
-        ...section(d.dead.neverPosted, never, d),
-        ...(never.length ? [''] : []),
-        ...section(d.dead.silent, silent, d),
-        ...(silent.length ? [''] : []),
-        ...section(d.dead.lurking, lurkers, d),
-      ]),
+      section(d.dead.neverPosted, never, d),
+      section(d.dead.silent, silent, d),
+      section(d.dead.lurking, lurkers, d),
     ];
 
     const caveats: string[] = [];
@@ -68,8 +61,8 @@ export function registerDeadCommand(bot: Bot<Context>): void {
       caveats.push(d.dead.coverage(roster.tracked, actualMembers));
     }
     caveats.push(d.dead.since(humanSince(trackingSince(chatId), d.ago)));
-    body.push('', `<i>${caveats.join(' ')}</i>`);
+    body.push(`<i>${caveats.join(' ')}</i>`);
 
-    await ctx.reply(body.join('\n'), { parse_mode: 'HTML' });
+    await ctx.replyWithRichMessage({ html: richDoc(body) });
   });
 }

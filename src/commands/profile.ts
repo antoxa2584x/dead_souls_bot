@@ -1,4 +1,4 @@
-import type { Bot, Context } from 'grammy';
+import type { Bot, CommandContext, Context } from 'grammy';
 import {
   currentStreak,
   dailySeries,
@@ -27,6 +27,18 @@ function factTable(rows: Array<[string, string]>): string[] {
   return rows.map(([label, value]) => padEnd(label, width) + value);
 }
 
+/**
+ * Reply as an ephemeral message only the caller can see. Anonymous admins post
+ * as the group itself, so there is no one to address and the reply goes public.
+ */
+function whisper(ctx: CommandContext<Context>, text: string, html = false) {
+  const receiver = ctx.msg.sender_chat ? undefined : ctx.from?.id;
+  return ctx.reply(text, {
+    ...(html ? { parse_mode: 'HTML' as const } : {}),
+    ...(receiver ? { receiver_user_id: receiver } : {}),
+  });
+}
+
 export function registerProfileCommands(bot: Bot<Context>): void {
   bot.command(['me', 'user'], async (ctx) => {
     const chatId = await requireGroup(ctx);
@@ -35,7 +47,7 @@ export function registerProfileCommands(bot: Bot<Context>): void {
     const d = t(chatId);
     const target = resolveTarget(ctx);
     if ('error' in target) {
-      await ctx.reply(target.error);
+      await whisper(ctx, target.error);
       return;
     }
 
@@ -46,11 +58,12 @@ export function registerProfileCommands(bot: Bot<Context>): void {
 
     if (totals.msgs === 0) {
       const ever = lastMessage(chatId, person.user_id);
-      await ctx.reply(
+      await whisper(
+        ctx,
         ever
           ? d.profile.nothingInRange(name, range.label, humanSince(ever.ts, d.ago))
           : d.profile.neverPosted(name),
-        { parse_mode: 'HTML' },
+        true,
       );
       return;
     }
@@ -94,7 +107,8 @@ export function registerProfileCommands(bot: Bot<Context>): void {
       .map((k) => `${kindLabel(k.kind, d)} ${k.n}`)
       .join(' · ');
 
-    await ctx.reply(
+    await whisper(
+      ctx,
       [
         d.profile.title(name, range.label),
         '',
@@ -107,7 +121,7 @@ export function registerProfileCommands(bot: Bot<Context>): void {
       ]
         .filter(Boolean)
         .join('\n'),
-      { parse_mode: 'HTML' },
+      true,
     );
   });
 

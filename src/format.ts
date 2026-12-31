@@ -62,6 +62,49 @@ export function codeBlock(lines: string[]): string {
   return `<pre>${escapeHtml(lines.join('\n'))}</pre>`;
 }
 
+export type Align = 'left' | 'center' | 'right';
+
+export interface TableSpec {
+  head?: string[];
+  rows: string[][];
+  /** Per-column alignment; columns without an entry use the client default. */
+  align?: Align[];
+  caption?: string;
+}
+
+/**
+ * A native Telegram table for rich messages. Cells are plain text and get
+ * escaped here, so callers never hand-build markup for them.
+ */
+export function richTable({ head, rows, align = [], caption }: TableSpec): string {
+  const cell = (tag: 'th' | 'td', text: string, i: number) => {
+    const a = align[i];
+    return `<${tag}${a ? ` align="${a}"` : ''}>${escapeHtml(text)}</${tag}>`;
+  };
+  const tr = (tag: 'th' | 'td', cells: string[]) =>
+    `<tr>${cells.map((text, i) => cell(tag, text, i)).join('')}</tr>`;
+
+  return [
+    '<table bordered striped>',
+    caption ? `<caption>${escapeHtml(caption)}</caption>` : '',
+    head ? tr('th', head) : '',
+    ...rows.map((row) => tr('td', row)),
+    '</table>',
+  ].join('');
+}
+
+/**
+ * Assemble a rich-message HTML body. Rich HTML is block-based, so loose
+ * inline lines are wrapped in paragraphs while tables pass through untouched.
+ * Empty strings are dropped — spacing comes from the blocks themselves.
+ */
+export function richDoc(parts: string[]): string {
+  return parts
+    .filter(Boolean)
+    .map((part) => (/^<(table|pre|p|h\d|hr)\b/.test(part) ? part : `<p>${part}</p>`))
+    .join('');
+}
+
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }

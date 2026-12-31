@@ -188,7 +188,7 @@ I record message metadata only — never message text.`,
       levelUp: (level: number) => `⬆️ <b>LEVEL UP — ${level}</b>`,
       hallTitle: '🏛 <b>HALL OF FAME</b>',
       hallEmpty: 'Nobody yet. Trophies appear once there is some activity.',
-      hallRow: '#  player           lv.   score',
+      hallHead: ['#', 'player', 'lv.', 'score'],
     },
     tiers: {
       bronze: 'Bronze',

@@ -198,7 +198,7 @@ export const uk = {
       levelUp: (level: number) => `⬆️ <b>НОВИЙ РІВЕНЬ — ${level}</b>`,
       hallTitle: '🏛 <b>ЗАЛА СЛАВИ</b>',
       hallEmpty: 'Поки нікого. Трофеї з’являться, щойно почнеться активність.',
-      hallRow: '#  гравець          рів.   очки',
+      hallHead: ['#', 'гравець', 'рів.', 'очки'],
     },
     tiers: {
       bronze: 'Бронза',

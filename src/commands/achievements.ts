@@ -9,7 +9,7 @@ import {
   type AchievementProgress,
   type Scorecard,
 } from '../achievements/index.js';
-import { bar, clip, codeBlock, displayName, escapeHtml, padEnd, padStart } from '../format.js';
+import { bar, codeBlock, displayName, escapeHtml, richDoc, richTable } from '../format.js';
 import { t, type Dict } from '../i18n/index.js';
 import { resolveTarget } from './range.js';
 import { requireGroup } from './guards.js';
@@ -131,19 +131,17 @@ export function registerAchievementCommands(bot: Bot<Context>): void {
       return;
     }
 
-    const lines = [d.ach.ui.hallRow, '─'.repeat(d.ach.ui.hallRow.length)];
-    scored.forEach((row, i) => {
-      const person = getUser(row.userId) ?? { user_id: row.userId };
-      lines.push(
-        padEnd(`${i + 1}`, 3) +
-          padEnd(clip(displayName(person), 16), 17) +
-          padStart(String(row.card.level), 4) +
-          padStart(String(row.card.score), 8),
-      );
+    const table = richTable({
+      head: d.ach.ui.hallHead,
+      align: ['right', 'left', 'right', 'right'],
+      rows: scored.map((row, i) => [
+        String(i + 1),
+        displayName(getUser(row.userId) ?? { user_id: row.userId }),
+        String(row.card.level),
+        String(row.card.score),
+      ]),
     });
 
-    await ctx.reply([d.ach.ui.hallTitle, '', codeBlock(lines)].join('\n'), {
-      parse_mode: 'HTML',
-    });
+    await ctx.replyWithRichMessage({ html: richDoc([d.ach.ui.hallTitle, table]) });
   });
 }
